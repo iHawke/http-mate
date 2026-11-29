@@ -18,13 +18,30 @@ Content-Length: 36
 
 ## Install and run
 
+Install it in its own virtual environment. This keeps Gradio and its many dependencies away
+from your other Python projects, and on macOS (Homebrew) and recent Linux a plain
+`pip install` outside a virtual environment is refused with an
+`externally-managed-environment` error.
+
 ```bash
-pip install git+https://github.com/ihawke/http-mate
+python3 -m venv http-mate-env
+source http-mate-env/bin/activate      # Windows: http-mate-env\Scripts\activate
+pip install git+https://github.com/iHawke/http-mate
 http-mate
 ```
 
 Your browser opens the playground (usually at http://127.0.0.1:7860). A small to-do server
 starts at the same time on http://127.0.0.1:8000 (or another free port if 8000 is busy).
+
+Next time, you only need to activate the environment and start the app:
+
+```bash
+source http-mate-env/bin/activate      # Windows: http-mate-env\Scripts\activate
+http-mate
+```
+
+Press `Ctrl+C` to stop the app and type `deactivate` to leave the environment. To remove
+everything, delete the `http-mate-env` folder.
 
 ## How to use it
 

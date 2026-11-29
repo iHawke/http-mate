@@ -24,10 +24,18 @@ from your other Python projects, and on macOS (Homebrew) and recent Linux a plai
 `externally-managed-environment` error.
 
 ```bash
-python3 -m venv http-mate-env
-source http-mate-env/bin/activate      # Windows: http-mate-env\Scripts\activate
+mkdir git-projects
+cd git-projects
+python3 -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install git+https://github.com/iHawke/http-mate
 http-mate
+```
+
+When you are done, press `Ctrl+C` to stop the app, then leave the virtual environment:
+
+```bash
+deactivate
 ```
 
 Your browser opens the playground (usually at http://127.0.0.1:7860). A small to-do server
@@ -36,12 +44,12 @@ starts at the same time on http://127.0.0.1:8000 (or another free port if 8000 i
 Next time, you only need to activate the environment and start the app:
 
 ```bash
-source http-mate-env/bin/activate      # Windows: http-mate-env\Scripts\activate
+cd git-projects
+source venv/bin/activate          # Windows: venv\Scripts\activate
 http-mate
 ```
 
-Press `Ctrl+C` to stop the app and type `deactivate` to leave the environment. To remove
-everything, delete the `http-mate-env` folder.
+To remove everything, delete the `venv` folder inside `git-projects`.
 
 ## How to use it
 

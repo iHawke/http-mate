@@ -59,13 +59,17 @@ def build_app(base_url):
         with gr.Row():
             example_buttons = {name: gr.Button(name, size="sm") for name in EXAMPLES}
 
-        with gr.Row():
-            method = gr.Dropdown(["GET", "POST", "PATCH", "DELETE"], value="GET",
-                                 label="Method", scale=1)
-            url = gr.Textbox(base_url + "/todos", label="URL", scale=4)
-        headers = gr.Textbox(COMMON_HEADERS, label="Headers (one per line, Name: value)", lines=3,
-                             elem_classes="raw")
-        body = gr.Textbox(label="Body", lines=3, elem_classes="raw")
+        # Left column: method + URL on top, headers below. Right column: body.
+        with gr.Row(equal_height=True):
+            with gr.Column(scale=1):
+                with gr.Row():
+                    method = gr.Dropdown(["GET", "POST", "PATCH", "DELETE"], value="GET",
+                                         label="Method", scale=1, min_width=140)
+                    url = gr.Textbox(base_url + "/todos", label="URL", scale=4)
+                headers = gr.Textbox(COMMON_HEADERS, label="Headers (one per line, Name: value)",
+                                     lines=3, elem_classes="raw")
+            with gr.Column(scale=1):
+                body = gr.Textbox(label="Body", lines=8, elem_classes="raw")
         with gr.Row():
             send = gr.Button("Send", variant="primary")
             clear_button = gr.Button("Clear")

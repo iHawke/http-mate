@@ -1,0 +1,89 @@
+"""The Gradio playground: pick a method, press Send, see both sides of HTTP."""
+
+from pathlib import Path
+
+import gradio as gr
+
+from http_mate import __version__, client, server
+
+# Headers every example starts with. They are shown in the Headers box,
+# so students can see them, change them or delete them.
+COMMON_HEADERS = f"Accept: application/json\nUser-Agent: http-mate/{__version__}"
+JSON_HEADERS = COMMON_HEADERS + "\nContent-Type: application/json"
+
+# One ready-made example per button: (method, path, headers, body)
+EXAMPLES = {
+    "GET All": ("GET", "/todos", COMMON_HEADERS, ""),
+    "GET One": ("GET", "/todos/1", COMMON_HEADERS, ""),
+    "POST": ("POST", "/todos", JSON_HEADERS, '{"title": "Buy milk", "done": false}'),
+    "PATCH": ("PATCH", "/todos/1", JSON_HEADERS, '{"done": true}'),
+    "DELETE": ("DELETE", "/todos/2", COMMON_HEADERS, ""),
+    "400 Bad JSON": ("POST", "/todos", JSON_HEADERS, '{"title": "Oops"'),
+    "404 Not Found": ("GET", "/todos/99", COMMON_HEADERS, ""),
+    "405 Not Allowed": ("DELETE", "/todos", COMMON_HEADERS, ""),
+    "415 Not JSON": ("POST", "/todos", COMMON_HEADERS + "\nContent-Type: text/plain", "Buy milk"),
+}
+
+FAVICON = str(Path(__file__).with_name("globe.svg"))  # the 🌐 browser-tab icon
+
+CSS = """
+.raw textarea { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+.panel [data-testid="block-info"] { font-size: calc(var(--block-title-text-size) + 2px) !important;
+                                    white-space: pre; }  /* keep the double spaces */
+"""
+
+
+def build_app(base_url):
+    def load_example(name):
+        method, path, headers, body = EXAMPLES[name]
+        return method, base_url + path, headers, body
+
+    def clear():
+        """Reset the server data and every field back to how the app started."""
+        server.reset_data()
+        return ("GET", base_url + "/todos", COMMON_HEADERS, "", "",
+                "Cleared: data is back to the two starter to-dos.")
+
+    with gr.Blocks(title="🌐 http-mate") as demo:
+        gr.Markdown(
+            "# 🌐 http-mate\n"
+            f"A tiny to-do server is running at `{base_url}`. "
+            "Pick an example (or write your own request), press **Send**, "
+            "and compare what the client sends with what the server sends back."
+        )
+        with gr.Row():
+            example_buttons = {name: gr.Button(name, size="sm") for name in EXAMPLES}
+
+        with gr.Row():
+            method = gr.Dropdown(["GET", "POST", "PATCH", "DELETE"], value="GET",
+                                 label="Method", scale=1)
+            url = gr.Textbox(base_url + "/todos", label="URL", scale=4)
+        headers = gr.Textbox(COMMON_HEADERS, label="Headers (one per line, Name: value)", lines=3,
+                             elem_classes="raw")
+        body = gr.Textbox(label="Body", lines=3, elem_classes="raw")
+        with gr.Row():
+            send = gr.Button("Send", variant="primary")
+            clear_button = gr.Button("Clear")
+
+        with gr.Row():
+            sent = gr.Textbox(label="🖥️  What the client sends", lines=12,
+                              elem_classes=["raw", "panel"])
+            received = gr.Textbox(label="🗄️  What the server sends back", lines=12,
+                                  elem_classes=["raw", "panel"])
+
+        for name, button in example_buttons.items():
+            button.click(lambda n=name: load_example(n), outputs=[method, url, headers, body])
+        send.click(client.send, [method, url, headers, body], [sent, received])
+        clear_button.click(clear, outputs=[method, url, headers, body, sent, received])
+    return demo
+
+
+def main():
+    running = server.start_server()
+    base_url = f"http://127.0.0.1:{running.server_port}"
+    print(f"🌐 http-mate to-do server running at {base_url}")
+    build_app(base_url).launch(css=CSS, inbrowser=True, favicon_path=FAVICON)
+
+
+if __name__ == "__main__":
+    main()

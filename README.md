@@ -1,0 +1,78 @@
+# 🌐 http-mate
+
+A teaching playground that shows what an HTTP **client sends** and what the **server sends back**,
+using GET, POST, PATCH and DELETE.
+
+![The http-mate playground: example buttons, method, URL, headers and body, with the client request and server response side by side](docs/images/http-mate.png)
+
+```
+POST /todos HTTP/1.1                 HTTP/1.1 201 Created
+Host: 127.0.0.1:8000                 Content-Type: application/json
+Accept: application/json             Content-Length: 45
+User-Agent: http-mate/0.1.0
+Content-Type: application/json       {"id": 3, "title": "Buy milk", "done": false}
+Content-Length: 36
+
+{"title": "Buy milk", "done": false}
+```
+
+## Install and run
+
+```bash
+pip install git+https://github.com/ihawke/http-mate
+http-mate
+```
+
+Your browser opens the playground (usually at http://127.0.0.1:7860). A small to-do server
+starts at the same time on http://127.0.0.1:8000 (or another free port if 8000 is busy).
+
+## How to use it
+
+1. Click an example button, or choose a method and type a URL, headers and body yourself.
+   Every example starts with two common headers, `Accept: application/json` (the format
+   the client wants back) and `User-Agent: http-mate/0.1.0` (which program is asking).
+   Change or delete them to see what happens.
+2. Press **Send**.
+3. Left: the exact request that went over the network. Right: the exact response.
+
+**Clear** resets every field (method, URL, headers, body and both panels) and puts the two
+starter to-dos back on the server. Restarting the app also resets the data, because the
+server keeps everything in memory.
+
+## The to-do API
+
+| Method | Path | What it does | Success status |
+|---|---|---|---|
+| GET | `/todos` | List all to-dos | `200 OK` |
+| GET | `/todos/{id}` | Get one to-do | `200 OK` |
+| POST | `/todos` | Create a to-do (JSON body, needs `title`) | `201 Created` |
+| PATCH | `/todos/{id}` | Change `title` and/or `done` (JSON body) | `200 OK` |
+| DELETE | `/todos/{id}` | Delete a to-do | `204 No Content` |
+
+Errors you can trigger:
+
+| Status | When |
+|---|---|
+| `400 Bad Request` | The body is not valid JSON, or `title` is missing |
+| `404 Not Found` | Unknown id or unknown path |
+| `405 Method Not Allowed` | e.g. `DELETE /todos` or `POST /todos/1` (see the `Allow` header) |
+| `415 Unsupported Media Type` | A POST/PATCH body without `Content-Type: application/json` |
+
+## Try it from code too
+
+The server is real, so it works with any client while the app is running:
+
+```bash
+curl -i http://127.0.0.1:8000/todos
+```
+
+## Project layout
+
+```
+http_mate/server.py   the to-do server (standard library http.server)
+http_mate/client.py   sends requests with `requests` and formats both sides as text
+http_mate/app.py      the Gradio page and the `http-mate` command
+tests/                pytest tests
+```
+
+Run the tests with `pip install -e ".[test]"` and then `pytest`.

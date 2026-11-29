@@ -23,16 +23,30 @@ from your other Python projects, and on macOS (Homebrew) and recent Linux a plai
 `pip install` outside a virtual environment is refused with an
 `externally-managed-environment` error.
 
+**macOS / Linux**
+
 ```bash
 mkdir git-projects
 cd git-projects
 python3 -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
+source venv/bin/activate
 pip install git+https://github.com/iHawke/http-mate
 http-mate
 ```
 
-When you are done, press `Ctrl+C` to stop the app, then leave the virtual environment:
+**Windows** (Command Prompt or PowerShell)
+
+```bat
+mkdir git-projects
+cd git-projects
+python -m venv venv
+venv\Scripts\activate
+pip install git+https://github.com/iHawke/http-mate
+http-mate
+```
+
+When you are done, press `Ctrl+C` to stop the app, then leave the virtual environment
+(same command on every system):
 
 ```bash
 deactivate
@@ -44,8 +58,16 @@ starts at the same time on http://127.0.0.1:8000 (or another free port if 8000 i
 Next time, you only need to activate the environment and start the app:
 
 ```bash
+# macOS / Linux
 cd git-projects
-source venv/bin/activate          # Windows: venv\Scripts\activate
+source venv/bin/activate
+http-mate
+```
+
+```bat
+:: Windows
+cd git-projects
+venv\Scripts\activate
 http-mate
 ```
 

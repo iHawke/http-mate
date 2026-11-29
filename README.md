@@ -23,7 +23,7 @@ from your other Python projects, and on macOS (Homebrew) and recent Linux a plai
 `pip install` outside a virtual environment is refused with an
 `externally-managed-environment` error.
 
-**macOS / Linux**
+**macOS / Linux / GitBash(Windows)**
 
 ```bash
 mkdir git-projects

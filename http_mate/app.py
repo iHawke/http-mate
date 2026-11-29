@@ -1,5 +1,6 @@
 """The Gradio playground: pick a method, press Send, see both sides of HTTP."""
 
+import base64
 from pathlib import Path
 
 import gradio as gr
@@ -25,6 +26,10 @@ EXAMPLES = {
 }
 
 FAVICON = str(Path(__file__).with_name("globe.svg"))  # the 🌐 browser-tab icon
+
+# Put the icon right inside the page so Chrome never shows a cached Gradio logo instead.
+_ICON_DATA = base64.b64encode(Path(FAVICON).read_bytes()).decode()
+HEAD = f'<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{_ICON_DATA}">'
 
 CSS = """
 .raw textarea { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
@@ -82,7 +87,7 @@ def main():
     running = server.start_server()
     base_url = f"http://127.0.0.1:{running.server_port}"
     print(f"🌐 http-mate to-do server running at {base_url}")
-    build_app(base_url).launch(css=CSS, inbrowser=True, favicon_path=FAVICON)
+    build_app(base_url).launch(css=CSS, head=HEAD, inbrowser=True, favicon_path=FAVICON)
 
 
 if __name__ == "__main__":

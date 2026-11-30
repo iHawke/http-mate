@@ -1,6 +1,6 @@
 import pytest
 
-from http_mate import client, server
+from http_mate import __version__, client, server
 
 JSON = "Content-Type: application/json"
 
@@ -72,7 +72,7 @@ def test_common_headers_are_sent_in_order(base_url):
     method, path, headers, body = EXAMPLES["POST"]
     req, _, _converted = client.send(method, base_url + path, headers, body)
     lines = req.splitlines()
-    assert lines[2:5] == ["Accept: application/json", "User-Agent: http-mate/0.1.0",
+    assert lines[2:5] == ["Accept: application/json", f"User-Agent: http-mate/{__version__}",
                           "Content-Type: application/json"]
 
 
@@ -99,6 +99,22 @@ def test_broken_body_is_sent_as_typed(base_url):
     _, resp, converted = client.send("POST", base_url + "/todos", JSON, '{"title": "Oops"')
     assert not converted
     assert status(resp) == "HTTP/1.1 400 Bad Request"
+
+
+def test_pretty_json(base_url):
+    _, resp, _ = client.send("GET", base_url + "/todos/1", pretty=True)
+    assert resp.endswith('{\n    "id": 1,\n    "title": "Learn HTTP",\n    "done": false\n}')
+    assert "Content-Length: 47" in resp   # headers still show the real byte count
+
+
+def test_pretty_html():
+    html = "<html><body><p>Hi</p></body></html>"
+    assert client.pretty_body(html, "text/html; charset=utf-8").startswith("<html>\n <body>")
+
+
+def test_pretty_leaves_other_bodies_alone():
+    assert client.pretty_body("Buy milk", "text/plain") == "Buy milk"
+    assert client.pretty_body("{broken", "application/json") == "{broken"
 
 
 def test_app_builds():

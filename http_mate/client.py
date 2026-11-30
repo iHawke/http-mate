@@ -5,6 +5,7 @@ import json
 from urllib.parse import urlsplit
 
 import requests
+from bs4 import BeautifulSoup
 from urllib3.util import SKIP_HEADER
 
 # By default requests/urllib3 quietly add User-Agent, Accept, Accept-Encoding and
@@ -50,7 +51,23 @@ def python_to_json(body):
     return json.dumps(value, indent=4 if "\n" in body.strip() else None), True
 
 
-def request_as_text(prepared):
+def pretty_body(text, content_type):
+    """Make a JSON or HTML body easy to read. Anything else is returned unchanged.
+
+    Only for showing on screen: the bytes sent over the network are not changed.
+    """
+    content_type = (content_type or "").lower()
+    try:
+        if "json" in content_type:
+            return json.dumps(json.loads(text), indent=4, ensure_ascii=False)
+        if "html" in content_type:
+            return BeautifulSoup(text, "html.parser").prettify()
+    except ValueError:
+        pass  # not valid JSON after all: show it as it is
+    return text
+
+
+def request_as_text(prepared, pretty=False):
     """Write a prepared request the way it travels over the wire."""
     url = urlsplit(prepared.url)
     target = url.path or "/"
@@ -63,26 +80,34 @@ def request_as_text(prepared):
     body = prepared.body or ""
     if isinstance(body, bytes):
         body = body.decode(errors="replace")
+    if pretty and body:
+        body = pretty_body(body, prepared.headers.get("Content-Type"))
     return "\n".join(lines) + "\n\n" + body
 
 
-def response_as_text(response):
+def response_as_text(response, pretty=False):
     """Write a response the way it came back over the wire."""
     lines = [f"HTTP/1.1 {response.status_code} {response.reason}"]
     for name, value in response.headers.items():
         lines.append(f"{name}: {value}")
-    return "\n".join(lines) + "\n\n" + response.text
+    body = response.text
+    if pretty and body:
+        body = pretty_body(body, response.headers.get("Content-Type"))
+    return "\n".join(lines) + "\n\n" + body
 
 
-def send(method, url, headers_text="", body=""):
-    """Send the request. Returns (request_text, response_text, converted)."""
+def send(method, url, headers_text="", body="", pretty=False):
+    """Send the request. Returns (request_text, response_text, converted).
+
+    pretty=True formats JSON and HTML bodies for reading; False shows the exact bytes.
+    """
     body, converted = python_to_json(body) if body.strip() else (body, False)
     request = requests.Request(method, url, headers=parse_headers(headers_text),
                                data=body.encode() if body.strip() else None)
     prepared = session.prepare_request(request)
-    request_text = request_as_text(prepared)
+    request_text = request_as_text(prepared, pretty)
     try:
         response = session.send(prepared, timeout=5)
     except requests.RequestException as error:
         return request_text, f"(no response)\n\n{error}", converted
-    return request_text, response_as_text(response), converted
+    return request_text, response_as_text(response, pretty), converted

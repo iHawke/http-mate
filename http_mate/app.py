@@ -69,26 +69,29 @@ def build_app(base_url):
                                      lines=3, elem_classes="raw")
             with gr.Column(scale=1):
                 body = gr.Textbox(label="Body", lines=8, elem_classes="raw")
-        with gr.Row():
-            send = gr.Button("Send", variant="primary")
-            clear_button = gr.Button("Clear")
+        with gr.Row(equal_height=True):
+            send = gr.Button("Send", variant="primary", scale=2)
+            clear_button = gr.Button("Clear", scale=2)
+            # Pretty print formats JSON and HTML bodies; off shows the exact bytes sent and received.
+            pretty = gr.Checkbox(value=True, label="Pretty print", scale=1,
+                                 min_width=160, container=False, elem_classes="pretty")
 
         with gr.Row():
-            sent = gr.Textbox(label="🖥️  What the client sends", lines=15,
+            sent = gr.Textbox(label="🖥️  What the client sends", lines=18,
                               elem_classes=["raw", "panel"])
-            received = gr.Textbox(label="🗄️  What the server sends back", lines=15,
+            received = gr.Textbox(label="🗄️  What the server sends back", lines=18,
                                   elem_classes=["raw", "panel"])
 
         for name, button in example_buttons.items():
             button.click(lambda n=name: load_example(n), outputs=[method, url, headers, body])
-        def send_request(method, url, headers, body):
-            sent_text, received_text, converted = client.send(method, url, headers, body)
+        def send_request(method, url, headers, body, pretty):
+            sent_text, received_text, converted = client.send(method, url, headers, body, pretty)
             if converted:
                 gr.Info("The body was Python, not JSON, so it was converted "
                         "(for example False → false, None → null).")
             return sent_text, received_text
 
-        send.click(send_request, [method, url, headers, body], [sent, received])
+        send.click(send_request, [method, url, headers, body, pretty], [sent, received])
         clear_button.click(clear, outputs=[method, headers, body, sent, received])
     return demo
 

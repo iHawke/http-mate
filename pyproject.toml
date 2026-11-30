@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "http-mate"
-version = "0.1.0"
+version = "0.2.0"
 description = "🌐 A Gradio playground that shows what an HTTP client sends and what the server sends back."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["gradio>=5", "requests>=2.28"]
+dependencies = ["gradio>=5", "requests>=2.28", "beautifulsoup4>=4.12"]
 
 [project.optional-dependencies]
 test = ["pytest"]

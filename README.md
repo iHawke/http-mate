@@ -9,7 +9,7 @@ using GET, POST, PATCH and DELETE.
 POST /todos HTTP/1.1                 HTTP/1.1 201 Created
 Host: 127.0.0.1:8000                 Content-Type: application/json
 Accept: application/json             Content-Length: 45
-User-Agent: http-mate/0.1.0
+User-Agent: http-mate/0.2.0
 Content-Type: application/json       {"id": 3, "title": "Buy milk", "done": false}
 Content-Length: 36
 
@@ -73,11 +73,39 @@ http-mate
 
 To remove everything, delete the `venv` folder inside `git-projects`.
 
+## Updating
+
+To get the latest version, activate the environment and upgrade:
+
+```bash
+# macOS / Linux
+cd git-projects
+source venv/bin/activate
+pip install --upgrade git+https://github.com/iHawke/http-mate
+```
+
+```bat
+:: Windows
+cd git-projects
+venv\Scripts\activate
+pip install --upgrade git+https://github.com/iHawke/http-mate
+```
+
+Check which version you have with `pip show http-mate` (it also appears in the
+`User-Agent` header the app sends).
+
+If pip says `Requirement already satisfied` but you know there is a newer version,
+force a fresh install:
+
+```bash
+pip install --upgrade --force-reinstall git+https://github.com/iHawke/http-mate
+```
+
 ## How to use it
 
 1. Click an example button, or choose a method and type a URL, headers and body yourself.
    Every example starts with two common headers, `Accept: application/json` (the format
-   the client wants back) and `User-Agent: http-mate/0.1.0` (which program is asking).
+   the client wants back) and `User-Agent: http-mate/0.2.0` (which program is asking).
    Change or delete them to see what happens.
 2. Press **Send**.
 3. Left: the exact request that went over the network. Right: the exact response.

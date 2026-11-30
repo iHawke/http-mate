@@ -1,5 +1,7 @@
 """Send a real HTTP request with `requests` and show both sides as raw text."""
 
+import ast
+import json
 from urllib.parse import urlsplit
 
 import requests
@@ -27,6 +29,27 @@ def parse_headers(text):
     return headers
 
 
+def python_to_json(body):
+    """Return (body, converted).
+
+    Students often type a Python dict instead of JSON: True/False/None, single quotes or a
+    trailing comma. If the body is not valid JSON but is a valid Python dict or list, turn it
+    into real JSON. Valid JSON, and anything else, is left exactly as typed.
+    """
+    try:
+        json.loads(body)
+        return body, False          # already JSON
+    except ValueError:
+        pass
+    try:
+        value = ast.literal_eval(body)   # safe: only reads literals, never runs code
+    except (ValueError, SyntaxError):
+        return body, False          # not Python either: send as typed (the server will say why)
+    if not isinstance(value, (dict, list)):
+        return body, False
+    return json.dumps(value, indent=4 if "\n" in body.strip() else None), True
+
+
 def request_as_text(prepared):
     """Write a prepared request the way it travels over the wire."""
     url = urlsplit(prepared.url)
@@ -52,7 +75,8 @@ def response_as_text(response):
 
 
 def send(method, url, headers_text="", body=""):
-    """Send the request. Returns (request_text, response_text)."""
+    """Send the request. Returns (request_text, response_text, converted)."""
+    body, converted = python_to_json(body) if body.strip() else (body, False)
     request = requests.Request(method, url, headers=parse_headers(headers_text),
                                data=body.encode() if body.strip() else None)
     prepared = session.prepare_request(request)
@@ -60,5 +84,5 @@ def send(method, url, headers_text="", body=""):
     try:
         response = session.send(prepared, timeout=5)
     except requests.RequestException as error:
-        return request_text, f"(no response)\n\n{error}"
-    return request_text, response_as_text(response)
+        return request_text, f"(no response)\n\n{error}", converted
+    return request_text, response_as_text(response), converted

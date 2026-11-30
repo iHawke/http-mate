@@ -22,18 +22,18 @@ def status(response_text):
 
 
 def test_get_all(base_url):
-    _, resp = client.send("GET", base_url + "/todos")
+    _, resp, _converted = client.send("GET", base_url + "/todos")
     assert status(resp) == "HTTP/1.1 200 OK"
     assert "Learn HTTP" in resp
 
 
 def test_get_one(base_url):
-    _, resp = client.send("GET", base_url + "/todos/1")
+    _, resp, _converted = client.send("GET", base_url + "/todos/1")
     assert status(resp) == "HTTP/1.1 200 OK"
 
 
 def test_post(base_url):
-    req, resp = client.send("POST", base_url + "/todos", JSON, '{"title": "Buy milk", "done": false}')
+    req, resp, _converted = client.send("POST", base_url + "/todos", JSON, '{"title": "Buy milk", "done": false}')
     assert req.startswith("POST /todos HTTP/1.1\nHost: 127.0.0.1:")
     assert "Content-Length: 36" in req
     assert status(resp) == "HTTP/1.1 201 Created"
@@ -41,15 +41,15 @@ def test_post(base_url):
 
 
 def test_patch(base_url):
-    _, resp = client.send("PATCH", base_url + "/todos/1", JSON, '{"done": true}')
+    _, resp, _converted = client.send("PATCH", base_url + "/todos/1", JSON, '{"done": true}')
     assert status(resp) == "HTTP/1.1 200 OK"
     assert '"done": true' in resp
 
 
 def test_delete(base_url):
-    _, resp = client.send("DELETE", base_url + "/todos/2")
+    _, resp, _converted = client.send("DELETE", base_url + "/todos/2")
     assert status(resp) == "HTTP/1.1 204 No Content"
-    _, resp = client.send("GET", base_url + "/todos/2")
+    _, resp, _converted = client.send("GET", base_url + "/todos/2")
     assert status(resp) == "HTTP/1.1 404 Not Found"
 
 
@@ -63,23 +63,42 @@ def test_delete(base_url):
     ("POST", "/todos", "Content-Type: text/plain", "Buy milk", "415 Unsupported Media Type"),
 ])
 def test_errors(base_url, method, path, headers, body, expected):
-    _, resp = client.send(method, base_url + path, headers, body)
+    _, resp, _converted = client.send(method, base_url + path, headers, body)
     assert status(resp) == "HTTP/1.1 " + expected
 
 
 def test_common_headers_are_sent_in_order(base_url):
     from http_mate.app import EXAMPLES
     method, path, headers, body = EXAMPLES["POST"]
-    req, _ = client.send(method, base_url + path, headers, body)
+    req, _, _converted = client.send(method, base_url + path, headers, body)
     lines = req.splitlines()
     assert lines[2:5] == ["Accept: application/json", "User-Agent: http-mate/0.1.0",
                           "Content-Type: application/json"]
 
 
 def test_no_hidden_headers(base_url):
-    req, _ = client.send("GET", base_url + "/todos")
+    req, _, _converted = client.send("GET", base_url + "/todos")
     assert req.splitlines()[:2] == ["GET /todos HTTP/1.1", f"Host: {base_url[7:]}"]
     assert req.count(":") == 2  # only the Host line (host + port)
+
+
+def test_python_body_is_converted_to_json(base_url):
+    body = """{"title": 'Buy milk', "done": False,}"""   # Python, not JSON
+    req, resp, converted = client.send("POST", base_url + "/todos", JSON, body)
+    assert converted
+    assert req.endswith('{"title": "Buy milk", "done": false}')
+    assert status(resp) == "HTTP/1.1 201 Created"
+
+
+def test_valid_json_is_left_as_typed():
+    body = '{"done":   true}'
+    assert client.python_to_json(body) == (body, False)
+
+
+def test_broken_body_is_sent_as_typed(base_url):
+    _, resp, converted = client.send("POST", base_url + "/todos", JSON, '{"title": "Oops"')
+    assert not converted
+    assert status(resp) == "HTTP/1.1 400 Bad Request"
 
 
 def test_app_builds():

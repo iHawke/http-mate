@@ -82,7 +82,7 @@ To remove everything, delete the `venv` folder inside `git-projects`.
 2. Press **Send**.
 3. Left: the exact request that went over the network. Right: the exact response.
 
-**Clear** resets every field (method, URL, headers, body and both panels) and puts the two
+**Clear** resets the method, headers, body and both panels (the URL stays as it is) and puts the two
 starter to-dos back on the server. Restarting the app also resets the data, because the
 server keeps everything in memory.
 

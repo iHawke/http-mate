@@ -44,12 +44,11 @@ def build_app(base_url):
         return method, base_url + path, headers, body
 
     def clear():
-        """Reset the server data and every field back to how the app started."""
+        """Reset the server data and the fields (but keep the URL)."""
         server.reset_data()
-        return ("GET", base_url + "/todos", COMMON_HEADERS, "", "",
-                "Cleared: data is back to the two starter to-dos.")
+        return "GET", COMMON_HEADERS, "", "", ""
 
-    with gr.Blocks(title="🌐 http-mate") as demo:
+    with gr.Blocks(title="http-mate") as demo:
         gr.Markdown(
             "# 🌐 http-mate\n"
             f"A tiny to-do server is running at `{base_url}`. "
@@ -75,15 +74,22 @@ def build_app(base_url):
             clear_button = gr.Button("Clear")
 
         with gr.Row():
-            sent = gr.Textbox(label="🖥️  What the client sends", lines=12,
+            sent = gr.Textbox(label="🖥️  What the client sends", lines=15,
                               elem_classes=["raw", "panel"])
-            received = gr.Textbox(label="🗄️  What the server sends back", lines=12,
+            received = gr.Textbox(label="🗄️  What the server sends back", lines=15,
                                   elem_classes=["raw", "panel"])
 
         for name, button in example_buttons.items():
             button.click(lambda n=name: load_example(n), outputs=[method, url, headers, body])
-        send.click(client.send, [method, url, headers, body], [sent, received])
-        clear_button.click(clear, outputs=[method, url, headers, body, sent, received])
+        def send_request(method, url, headers, body):
+            sent_text, received_text, converted = client.send(method, url, headers, body)
+            if converted:
+                gr.Info("The body was Python, not JSON, so it was converted "
+                        "(for example False → false, None → null).")
+            return sent_text, received_text
+
+        send.click(send_request, [method, url, headers, body], [sent, received])
+        clear_button.click(clear, outputs=[method, headers, body, sent, received])
     return demo
 
 

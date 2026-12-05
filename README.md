@@ -29,7 +29,7 @@ from your other Python projects, and on macOS (Homebrew) and recent Linux a plai
 mkdir git-projects
 cd git-projects
 python3 -m venv venv
-source venv/bin/activate
+source venv/bin/activate    # GitBash(Windows): could be "venv/Scripts/activate"
 pip install git+https://github.com/iHawke/http-mate
 http-mate
 ```

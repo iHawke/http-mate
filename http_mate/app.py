@@ -43,18 +43,36 @@ def build_app(base_url):
         method, path, headers, body = EXAMPLES[name]
         return method, base_url + path, headers, body
 
+    # The radio buttons at the top: which server to talk to, and its starting URL.
+    servers = {
+        "Local TODO server": base_url.replace("127.0.0.1", "localhost") + "/todos",
+        "Local Ollama": "http://localhost:11434/",
+        "Local Ollama OpenAI": "http://localhost:11434/v1/chat/completions",
+    }
+    # The note shown next to the radio buttons for each choice.
+    ollama_note = ("Make sure your local Ollama server is running. `ollama serve` starts the server. "
+                   "`ollama ps` shows your running models. "
+                   "`ollama show MODEL` shows the model's capabilities.")
+    notes = {
+        "Local TODO server": f"A tiny to-do server is running at `{base_url}`. "
+                             "Pick an example (or write your own request), press **Send**, "
+                             "and compare what the client sends with what the server sends back.",
+        "Local Ollama": ollama_note,
+        "Local Ollama OpenAI": ollama_note,
+    }
+
     def clear():
         """Reset the server data and the fields (but keep the URL)."""
         server.reset_data()
         return "GET", COMMON_HEADERS, "", "", ""
 
     with gr.Blocks(title="http-mate") as demo:
-        gr.Markdown(
-            "# 🌐 http-mate\n"
-            f"A tiny to-do server is running at `{base_url}`. "
-            "Pick an example (or write your own request), press **Send**, "
-            "and compare what the client sends with what the server sends back."
-        )
+        gr.Markdown("# 🌐 http-mate")
+        with gr.Row(equal_height=True):
+            with gr.Column(scale=11, min_width=0):  # 55% of the width
+                server_choice = gr.Radio(list(servers), value="Local TODO server", label="Server")
+            with gr.Column(scale=9, min_width=0):   # 45%
+                server_note = gr.Markdown(notes["Local TODO server"], container=True)
         with gr.Row():
             example_buttons = {name: gr.Button(name, size="sm") for name in EXAMPLES}
 
@@ -64,7 +82,7 @@ def build_app(base_url):
                 with gr.Row():
                     method = gr.Dropdown(["GET", "POST", "PATCH", "DELETE"], value="GET",
                                          label="Method", scale=1, min_width=140)
-                    url = gr.Textbox(base_url + "/todos", label="URL", scale=4)
+                    url = gr.Textbox(servers["Local TODO server"], label="URL", scale=4)
                 headers = gr.Textbox(COMMON_HEADERS, label="Headers (one per line, Name: value)",
                                      lines=3, elem_classes="raw")
             with gr.Column(scale=1):
@@ -82,6 +100,8 @@ def build_app(base_url):
             received = gr.Textbox(label="🗄️  What the server sends back", lines=18,
                                   elem_classes=["raw", "panel"])
 
+        server_choice.change(lambda choice: (servers[choice], notes[choice]),
+                             inputs=server_choice, outputs=[url, server_note])
         for name, button in example_buttons.items():
             button.click(lambda n=name: load_example(n), outputs=[method, url, headers, body])
         def send_request(method, url, headers, body, pretty):

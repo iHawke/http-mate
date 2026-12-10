@@ -117,6 +117,25 @@ def test_pretty_leaves_other_bodies_alone():
     assert client.pretty_body("{broken", "application/json") == "{broken"
 
 
+@pytest.mark.parametrize("typed, expected", [
+    ("http://example.com", "http://example.com"),
+    ("https://example.com", "https://example.com"),
+    ("www.example.com", "https://www.example.com"),
+    ("example.com", "https://example.com"),
+    ("  example.com/path?q=1  ", "https://example.com/path?q=1"),
+    ("localhost:8000/todos", "http://localhost:8000/todos"),
+    ("127.0.0.1:11434/", "http://127.0.0.1:11434/"),
+])
+def test_normalize_url(typed, expected):
+    assert client.normalize_url(typed) == expected
+
+
+def test_send_without_scheme(base_url):
+    port = base_url.rsplit(":", 1)[1]
+    _, resp, _ = client.send("GET", f"localhost:{port}/todos")
+    assert status(resp) == "HTTP/1.1 200 OK"
+
+
 def test_app_builds():
     from http_mate.app import build_app
     build_app("http://127.0.0.1:8000")

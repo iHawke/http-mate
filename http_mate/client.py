@@ -67,6 +67,25 @@ def pretty_body(text, content_type):
     return text
 
 
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]", "0.0.0.0")
+
+
+def normalize_url(url):
+    """Add the missing scheme, the way a browser's address bar does.
+
+    "example.com" and "www.example.com" become "https://...". Local addresses such as
+    "localhost:8000/todos" become "http://...", because local servers rarely use HTTPS.
+    URLs that already start with http:// or https:// are left alone.
+    """
+    url = url.strip()
+    if "://" in url or not url:
+        return url
+    host = url.split("/")[0].rsplit(":", 1)[0].lower() if not url.startswith("[") \
+        else url.split("]")[0] + "]"
+    local = host in LOCAL_HOSTS or host.endswith(".localhost") or host.startswith("127.")
+    return ("http://" if local else "https://") + url
+
+
 def request_as_text(prepared, pretty=False):
     """Write a prepared request the way it travels over the wire."""
     url = urlsplit(prepared.url)
@@ -102,6 +121,7 @@ def send(method, url, headers_text="", body="", pretty=False):
     pretty=True formats JSON and HTML bodies for reading; False shows the exact bytes.
     """
     body, converted = python_to_json(body) if body.strip() else (body, False)
+    url = normalize_url(url)
     request = requests.Request(method, url, headers=parse_headers(headers_text),
                                data=body.encode() if body.strip() else None)
     prepared = session.prepare_request(request)

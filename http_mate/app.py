@@ -105,13 +105,14 @@ def build_app(base_url):
         for name, button in example_buttons.items():
             button.click(lambda n=name: load_example(n), outputs=[method, url, headers, body])
         def send_request(method, url, headers, body, pretty):
+            url = client.normalize_url(url)  # "example.com" -> "https://example.com"
             sent_text, received_text, converted = client.send(method, url, headers, body, pretty)
             if converted:
                 gr.Info("The body was Python, not JSON, so it was converted "
                         "(for example False → false, None → null).")
-            return sent_text, received_text
+            return url, sent_text, received_text  # the URL box shows the full URL
 
-        send.click(send_request, [method, url, headers, body, pretty], [sent, received])
+        send.click(send_request, [method, url, headers, body, pretty], [url, sent, received])
         clear_button.click(clear, outputs=[method, headers, body, sent, received])
     return demo
 

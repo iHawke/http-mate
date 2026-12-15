@@ -25,17 +25,26 @@ from your other Python projects, and on macOS (Homebrew) and recent Linux a plai
 
 **macOS / Linux / GitBash(Windows)**
 
+Install globally:
+```bash
+# Install
+pip install git+https://github.com/iHawke/http-mate
+# To run:
+http-mate
+```
+
+Install in a virtual env:
 ```bash
 mkdir git-projects
 cd git-projects
 python3 -m venv venv
 source venv/bin/activate    # GitBash(Windows): could be "venv/Scripts/activate"
 pip install git+https://github.com/iHawke/http-mate
+# To run:
 http-mate
 ```
 
 **Windows** (Command Prompt or PowerShell)
-
 ```bat
 mkdir git-projects
 cd git-projects

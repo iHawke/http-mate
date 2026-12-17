@@ -43,22 +43,49 @@ def build_app(base_url):
         method, path, headers, body = EXAMPLES[name]
         return method, base_url + path, headers, body
 
-    # The radio buttons at the top: which server to talk to, and its starting URL.
+    # The radio buttons at the top: which server to talk to.
+    # Each server has its native URL and headers, and (if it has one) an OpenAI-compatible
+    # URL and headers, used when the "OpenAI compliant" box is ticked.
+    todo_url = base_url.replace("127.0.0.1", "localhost") + "/todos"
+    json_header = "Content-Type: application/json"
     servers = {
-        "Local TODO server": base_url.replace("127.0.0.1", "localhost") + "/todos",
-        "Local Ollama": "http://localhost:11434/",
-        "Local Ollama OpenAI": "http://localhost:11434/v1/chat/completions",
+        #  name:              (native URL, native headers, OpenAI URL, OpenAI headers)
+        "Local TODO server": (todo_url, COMMON_HEADERS, None, None),
+        "Local Ollama": ("http://localhost:11434/", COMMON_HEADERS,
+                         "http://localhost:11434/v1/chat/completions", COMMON_HEADERS),
+        "Anthropic": ("https://api.anthropic.com/v1/messages",
+                      "x-api-key: YOUR_ANTHROPIC_API_KEY\n"
+                      "anthropic-version: 2023-06-01\n"
+                      "content-type: application/json",
+                      "https://api.anthropic.com/v1/chat/completions",
+                      "Authorization: Bearer YOUR_ANTHROPIC_API_KEY\n" + json_header),
+        "Gemini": ("https://generativelanguage.googleapis.com/v1beta/models/",
+                   "x-goog-api-key: YOUR_GEMINI_API_KEY\n" + json_header,
+                   "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                   "Authorization: Bearer YOUR_GEMINI_API_KEY\n" + json_header),
+        "OpenAI": ("https://api.openai.com/v1/chat/completions",
+                   "Authorization: Bearer YOUR_OPENAI_API_KEY\n" + json_header,
+                   "https://api.openai.com/v1/chat/completions",
+                   "Authorization: Bearer YOUR_OPENAI_API_KEY\n" + json_header),
     }
+
     # The note shown next to the radio buttons for each choice.
     ollama_note = ("Make sure your local Ollama server is running. `ollama serve` starts the server. "
                    "`ollama ps` shows your running models. "
                    "`ollama show MODEL` shows the model's capabilities.")
+
+    def key_note(placeholder, where):
+        return (f"Replace `{placeholder}` in the headers with your own key from {where}. "
+                "Your key shows in both panels, so don't share your screen with a real key.")
+
     notes = {
         "Local TODO server": f"A tiny to-do server is running at `{base_url}`. "
                              "Pick an example (or write your own request), press **Send**, "
                              "and compare what the client sends with what the server sends back.",
         "Local Ollama": ollama_note,
-        "Local Ollama OpenAI": ollama_note,
+        "Anthropic": key_note("YOUR_ANTHROPIC_API_KEY", "https://console.anthropic.com"),
+        "Gemini": key_note("YOUR_GEMINI_API_KEY", "https://aistudio.google.com/apikey"),
+        "OpenAI": key_note("YOUR_OPENAI_API_KEY", "https://platform.openai.com/api-keys"),
     }
 
     def clear():
@@ -71,6 +98,8 @@ def build_app(base_url):
         with gr.Row(equal_height=True):
             with gr.Column(scale=11, min_width=0):  # 55% of the width
                 server_choice = gr.Radio(list(servers), value="Local TODO server", label="Server")
+                openai_box = gr.Checkbox(False, label="OpenAI compliant", interactive=False,
+                                         info="Use the server's OpenAI-style /chat/completions URL.")
             with gr.Column(scale=9, min_width=0):   # 45%
                 server_note = gr.Markdown(notes["Local TODO server"], container=True)
         with gr.Row():
@@ -82,7 +111,7 @@ def build_app(base_url):
                 with gr.Row():
                     method = gr.Dropdown(["GET", "POST", "PATCH", "DELETE"], value="GET",
                                          label="Method", scale=1, min_width=140)
-                    url = gr.Textbox(servers["Local TODO server"], label="URL", scale=4)
+                    url = gr.Textbox(todo_url, label="URL", scale=4)
                 headers = gr.Textbox(COMMON_HEADERS, label="Headers (one per line, Name: value)",
                                      lines=3, elem_classes="raw")
             with gr.Column(scale=1):
@@ -100,8 +129,24 @@ def build_app(base_url):
             received = gr.Textbox(label="🗄️  What the server sends back", lines=18,
                                   elem_classes=["raw", "panel"])
 
-        server_choice.change(lambda choice: (servers[choice], notes[choice]),
-                             inputs=server_choice, outputs=[url, server_note])
+        def choose_server(choice, openai_style):
+            """Set the URL, headers, note and checkbox for the chosen server."""
+            native_url, native_headers, openai_url, openai_headers = servers[choice]
+            if openai_url is None:          # the to-do server has no OpenAI-style URL
+                openai_style, box = False, gr.update(value=False, interactive=False)
+            elif choice == "OpenAI":        # OpenAI is always OpenAI style
+                openai_style, box = True, gr.update(value=True, interactive=False)
+            else:
+                box = gr.update(value=openai_style, interactive=True)
+            if openai_style:
+                return openai_url, openai_headers, notes[choice], box
+            return native_url, native_headers, notes[choice], box
+
+        # .input fires only when the student clicks, so the two never trigger each other.
+        server_choice.input(choose_server, inputs=[server_choice, openai_box],
+                            outputs=[url, headers, server_note, openai_box])
+        openai_box.input(choose_server, inputs=[server_choice, openai_box],
+                         outputs=[url, headers, server_note, openai_box])
         for name, button in example_buttons.items():
             button.click(lambda n=name: load_example(n), outputs=[method, url, headers, body])
         def send_request(method, url, headers, body, pretty):

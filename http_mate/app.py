@@ -102,7 +102,8 @@ def build_app(base_url):
                                          info="Use the server's OpenAI-style /chat/completions URL.")
             with gr.Column(scale=9, min_width=0):   # 45%
                 server_note = gr.Markdown(notes["Local TODO server"], container=True)
-        with gr.Row():
+        # The to-do examples, shown only when the to-do server is chosen.
+        with gr.Row() as example_row:
             example_buttons = {name: gr.Button(name, size="sm") for name in EXAMPLES}
 
         # Left column: method + URL on top, headers below. Right column: body.
@@ -138,15 +139,16 @@ def build_app(base_url):
                 openai_style, box = True, gr.update(value=True, interactive=False)
             else:
                 box = gr.update(value=openai_style, interactive=True)
+            examples = gr.update(visible=choice == "Local TODO server")
             if openai_style:
-                return openai_url, openai_headers, notes[choice], box
-            return native_url, native_headers, notes[choice], box
+                return openai_url, openai_headers, notes[choice], box, examples
+            return native_url, native_headers, notes[choice], box, examples
 
         # .input fires only when the student clicks, so the two never trigger each other.
         server_choice.input(choose_server, inputs=[server_choice, openai_box],
-                            outputs=[url, headers, server_note, openai_box])
+                            outputs=[url, headers, server_note, openai_box, example_row])
         openai_box.input(choose_server, inputs=[server_choice, openai_box],
-                         outputs=[url, headers, server_note, openai_box])
+                         outputs=[url, headers, server_note, openai_box, example_row])
         for name, button in example_buttons.items():
             button.click(lambda n=name: load_example(n), outputs=[method, url, headers, body])
         def send_request(method, url, headers, body, pretty):
